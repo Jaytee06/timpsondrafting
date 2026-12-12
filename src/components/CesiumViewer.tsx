@@ -1,3 +1,4 @@
+import SunControls, { useSunPreview } from './SunControls';
 import { prepareGlbForCesium } from '../viewer/cesiumGlb';
 import { configureCesiumModel } from '../viewer/cesiumModelControls';
 import { MobileControl, MobileJoystick } from './NavigationTouchControls';
@@ -21,6 +22,7 @@ import {
   HeightReference,
   Ion,
   KeyboardEventModifier,
+  JulianDate,
   LabelStyle,
   Math as CesiumMath,
   Matrix4,
@@ -337,6 +339,17 @@ function Terrain({ authoredSpawn, property, token, modelUrl, fileName, embeddedS
   const inspectionHeading = useRef(CesiumMath.toRadians(placement.heading));
   const inspectionPitch = useRef(CesiumMath.toRadians(-25));
   const [viewerReady, setViewerReady] = useState(false);
+  const sun = useSunPreview(placement);
+  const sunTime = sun.preview?.date.getTime();
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewerReady || !viewer || viewer.isDestroyed()) return;
+    const preview = sunTime !== undefined;
+    viewer.clock.currentTime = preview ? JulianDate.fromDate(new Date(sunTime)) : JulianDate.now();
+    viewer.scene.globe.enableLighting = preview;
+    viewer.shadows = preview;
+    viewer.scene.requestRender();
+  }, [sunTime, viewerReady]);
   const [isMobile, setIsMobile] = useState(false);
   const exitNavigation = useRef<() => void>(() => {});
   useEffect(() => {
@@ -1173,6 +1186,7 @@ function Terrain({ authoredSpawn, property, token, modelUrl, fileName, embeddedS
       {!isWalking && !isFlying && <div aria-label="Placement tools" className="w-52 shrink-0 overflow-y-auto overscroll-contain border-l border-white/10 bg-slate-900 p-3 text-sm sm:w-80 sm:p-4">
         <div className="font-semibold">Project model</div>
         <div className="mt-1 truncate text-xs text-slate-400">{fileName || 'Open a GLB above to begin'}</div>
+        <div className="mt-4"><SunControls settings={sun} /></div>
         <details className="mt-4 rounded-lg border border-white/10 bg-white/[0.03]">
           <summary className="cursor-pointer select-none px-3 py-2.5 text-xs font-semibold text-slate-200 hover:text-white">
             Fine-tune placement

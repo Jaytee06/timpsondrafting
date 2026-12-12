@@ -24,11 +24,14 @@
     "test:architecture": "rm -rf .architecture-test && tsc src/architecture/model.ts src/architecture/assemblies.ts src/architecture/registration.ts src/architecture/drawings.ts src/architecture/review.ts src/architecture/dimensions.ts src/architecture/openings.ts src/architecture/finishes.ts --outDir .architecture-test --module ES2022 --target ES2020 --skipLibCheck && node --test scripts/tests/architecture.test.mjs scripts/tests/assemblies.test.mjs scripts/tests/drawings.test.mjs scripts/tests/cad-adapter.test.mjs scripts/tests/review.test.mjs scripts/tests/dimensions.test.mjs scripts/tests/openings.test.mjs scripts/tests/finishes.test.mjs"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
+    "@photostructure/tz-lookup": "11.8.0",
     "@react-three/drei": "^9.117.3",
     "@react-three/fiber": "^8.17.10",
     "@supabase/supabase-js": "^2.57.4",
     "cesium": "^1.145.0",
     "lucide-react": "^0.344.0",
+    "pdfjs-dist": "6.3.289",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.170.0"

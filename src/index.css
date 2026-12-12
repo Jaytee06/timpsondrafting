@@ -119,3 +119,27 @@ body {
 .mobile-viewer-joystick {
   margin-left: max(1rem, env(safe-area-inset-left, 0px));
 }
+
+.sun-season {
+  writing-mode: vertical-lr;
+  direction: ltr;
+  background: linear-gradient(to bottom, #a6c8ed 18%, #b4daba 32% 43%, #ffe6a6 57% 68%, #e9af8b 82%)
+    center / 8px 100% no-repeat;
+}
+
+.sun-season::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #1e293b;
+  border-radius: 50%;
+  background: white;
+}
+
+.sun-season::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #1e293b;
+  border-radius: 50%;
+  background: white;
+}

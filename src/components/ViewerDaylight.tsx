@@ -1,10 +1,12 @@
+import { modelSunDirection } from '../viewer/solarPosition';
+import type { SunPreview } from './SunControls';
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import { Box3, Mesh, Object3D, PMREMGenerator, Vector3 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 /** One cached sun shadow and a low-intensity packaged environment. */
-export default function ViewerDaylight({ model, mobile, revision, tuned = true }: { model: Object3D | null; mobile: boolean; revision: unknown; tuned?: boolean }) {
+export default function ViewerDaylight({ model, mobile, revision, sun, tuned = true }: { model: Object3D | null; mobile: boolean; revision: unknown; sun: SunPreview | null; tuned?: boolean }) {
   const { gl, scene } = useThree();
   const target = useMemo(() => new Object3D(), []);
   const bounds = useMemo(() => {
@@ -52,18 +54,25 @@ export default function ViewerDaylight({ model, mobile, revision, tuned = true }
     gl.shadowMap.needsUpdate = true;
     return () => { original.forEach(({ mesh, cast, receive }) => { mesh.castShadow = cast; mesh.receiveShadow = receive; }); gl.shadowMap.needsUpdate = true; };
   }, [model, gl]);
-  useEffect(() => { gl.shadowMap.needsUpdate = true; }, [revision, mobile, gl, tuned]);
+  const azimuth = sun?.azimuth;
+  const elevation = sun?.elevation;
+  const north = sun?.modelNorth;
+  useEffect(() => { gl.shadowMap.needsUpdate = true; }, [revision, mobile, gl, tuned, azimuth, elevation, north]);
   const { center, radius } = bounds;
+  const position: [number, number, number] = sun
+    ? new Vector3(...modelSunDirection(sun.azimuth, sun.elevation, sun.modelNorth)).multiplyScalar(radius * 2).add(center).toArray()
+    : [center.x + radius, center.y + radius * 1.5, center.z + radius * .75];
+  const directSun = sun ? 1.8 * Math.min(1, Math.max(0, sun.elevation / 8)) : 1.8;
   return <>
     <primitive object={target} />
     <hemisphereLight args={['#f4f7ff', '#b9b1a4', tuned ? .48 : .65]} />
     <ambientLight intensity={tuned ? .04 : .08} />
     {/* Broad studio fill gives vertical faces different brightness indoors.
         No shadow map: deliberately a presentation cue, not a fixture simulation. */}
-    <directionalLight intensity={tuned ? .6 : .35} color="#f4f7ff" target={target}
+    <directionalLight intensity={sun ? .12 : tuned ? .6 : .35} color="#f4f7ff" target={target}
       position={[center.x - radius, center.y + radius * .6, center.z + radius * .35]} />
-    <directionalLight castShadow intensity={1.8} color="#fff8ed" target={target}
-      position={[center.x + radius, center.y + radius * 1.5, center.z + radius * .75]}
+    <directionalLight castShadow={directSun > 0} intensity={directSun} color="#fff8ed" target={target}
+      position={position}
       shadow-mapSize={[mobile ? 1024 : 2048, mobile ? 1024 : 2048]}
       shadow-camera-left={-radius} shadow-camera-right={radius}
       shadow-camera-top={radius} shadow-camera-bottom={-radius}

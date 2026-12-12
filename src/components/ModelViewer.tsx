@@ -1,3 +1,4 @@
+import SunControls, { useSunPreview } from './SunControls';
 import ViewerDaylight from './ViewerDaylight';
 import ViewerAmbientOcclusion from './ViewerAmbientOcclusion';
 import { authoredDoorPlayers } from '../viewer/authoredDoors';
@@ -16,6 +17,7 @@ import { saveModelTransfer } from '../viewer/modelTransfer';
 import { parseFinishPreferences } from '../viewer/finishPreferences';
 import { slideMovement } from '../viewer/walkMovement';
 import DropboxModelButton from './DropboxModelButton';
+import PlanReferencePanel from './PlanReferencePanel';
 import { Grid, useGLTF } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ChangeEvent, DragEvent as ReactDragEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -917,7 +919,10 @@ export default function ModelViewer() {
   const [doorCount, setDoorCount] = useState(0);
   const [finishOptions, setFinishOptions] = useState<FinishOption[]>([]);
   const [finishOverrides, setFinishOverrides] = useState<Record<string, FinishTheme>>({});
+  const [plans, setPlans] = useState<'unopened' | 'visible' | 'hidden'>('unopened');
+  const showPlans = plans === 'visible';
   const [showSettings, setShowSettings] = useState(false);
+  const sun = useSunPreview();
   const [shading, setShading] = useState<'baseline' | 'lighting' | 'ao'>('ao');
   const [surfaceSearch, setSurfaceSearch] = useState('');
   const [walkFinish, setWalkFinish] = useState<FinishOption | null>(null);
@@ -1138,25 +1143,28 @@ export default function ModelViewer() {
   return <main className="viewer-touch-surface flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-slate-950 text-white" onDragEnter={handleDragEnter} onDragLeave={handleDragLeave} onDragOver={handleDragOver} onDrop={handleDrop}>
     <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-3 py-3 sm:px-5">
       <div className="min-w-0"><a href="/" className="text-xs text-[#F3A06F]">← Timpson Drafting &amp; Design</a><h1 className="mt-1 truncate text-sm font-semibold sm:text-lg">{fileName || '3D model viewer'}</h1></div>
-      <button type="button" aria-expanded={showSettings} aria-controls="viewer-inspector" onClick={() => { closeInspector(); setShowSettings(!showSettings); }} className={toolbarButton}>Model tools</button>
+      <div className="flex shrink-0 gap-2">
+        <button type="button" aria-expanded={showPlans} aria-controls={plans === 'unopened' ? undefined : 'viewer-plans'} onClick={() => setPlans(showPlans ? 'hidden' : 'visible')} className={toolbarButton}>PDF plans</button>
+        <button type="button" aria-expanded={showSettings} aria-controls="viewer-inspector" onClick={() => { closeInspector(); setShowSettings(!showSettings); }} className={toolbarButton}>Model tools</button>
+      </div>
     </header>
     {modelUrl && <nav aria-label="Model actions" className="flex shrink-0 gap-2 overflow-x-auto border-b border-white/10 px-3 py-2 sm:px-5">
       {isWalking && !isMobile && <span className="flex items-center text-xs text-slate-400">{droneMode ? 'Drone' : 'Walking'} · Escape to exit</span>}
-      <label className="flex shrink-0 items-center gap-2 text-xs">Shading<select aria-label="Viewer shading" value={shading} onChange={event => setShading(event.target.value as typeof shading)} className="rounded border border-white/20 bg-slate-950 px-2 py-2"><option value="baseline">Current lighting</option><option value="lighting">Tuned lighting</option><option value="ao">Tuned + depth</option></select></label>
       <button type="button" aria-pressed={droneMode} onClick={() => setDroneMode((current) => !current)} className={toolbarButton}>{droneMode ? 'Return to walk' : 'Drone view'}</button>
       {!isMobile && <button type="button" id="viewer-mouse-lock" disabled={!exportScene || reviewBusy} className={toolbarButton}>Capture mouse</button>}
       <button type="button" disabled={!exportScene || isSendingToSite} onClick={sendToSite} className={toolbarButton}>{isSendingToSite ? 'Preparing…' : 'Place at an address'}</button>
       {canOpenAppleAr && (usdzUrl ? <a rel="ar" href={usdzUrl} className={toolbarButton}><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" className="inline-block h-4 w-4" />Open in AR</a> : <button type="button" disabled={!exportScene || isExportingUsdz} onClick={prepareUsdz} className={toolbarButton}>{isExportingUsdz ? 'Preparing AR…' : 'Prepare AR'}</button>)}
     </nav>}
     {(siteError || usdzError || fileError) && <p className="shrink-0 border-b border-red-400/20 px-3 py-2 text-xs text-red-200" role="alert">{siteError || usdzError || fileError}</p>}
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1">
       <section id="model-scene" aria-label="Model scene" className="relative min-h-0 min-w-0 flex-1">
         <Canvas onCreated={setReviewRuntime} className="h-full w-full" shadows
           dpr={[1, isMobile ? 1.25 : 1.5]}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           camera={{ position: [8, 6, 8], fov: 45 }}>
           <color attach="background" args={['#0f172a']} />
-          <ViewerDaylight model={exportScene} mobile={isMobile} tuned={shading !== 'baseline'} revision={`${showLandscaping}:${finishTheme}:${JSON.stringify(finishOverrides)}`} />
+          <ViewerDaylight sun={sun.preview} model={exportScene} mobile={isMobile} tuned={shading !== 'baseline'} revision={`${showLandscaping}:${finishTheme}:${JSON.stringify(finishOverrides)}`} />
           <ViewerAmbientOcclusion model={exportScene} mobile={isMobile} enabled={shading === 'ao'} />
           <Grid
             infiniteGrid
@@ -1221,6 +1229,8 @@ export default function ModelViewer() {
           <DropboxModelButton onFile={openModelFile} />
           <label className="block cursor-pointer rounded border border-white/20 p-3 text-center text-xs">Open .glb<input className="sr-only" type="file" accept=".glb,model/gltf-binary" onChange={loadModel} /></label>
           {modelUrl && <>
+            <label className="block text-xs">Shading<select aria-label="Viewer shading" value={shading} onChange={event => setShading(event.target.value as typeof shading)} className="mt-2 w-full rounded border border-white/20 bg-slate-950 p-2"><option value="baseline">Current lighting</option><option value="lighting">Tuned lighting</option><option value="ao">Tuned + depth</option></select></label>
+            <SunControls settings={sun} />
             {landscapingCount > 0 && <label className="flex items-center justify-between gap-2 text-xs">Landscaping<input type="checkbox" checked={showLandscaping} onChange={(event) => { setShowLandscaping(event.target.checked); clearUsdz(); }} className="h-5 w-5 accent-orange" /></label>}
             {finishOptions.length > 0 && <><label className="block text-xs">Find a surface<input type="search" value={surfaceSearch} onChange={(event) => setSurfaceSearch(event.target.value)} placeholder="Wall, door, kitchen…" className="mt-2 w-full rounded border border-white/20 bg-slate-950 p-2" /></label><label className="block text-xs">Inspect a surface<select aria-label="Inspect model finish" value="" onChange={(event) => { const finish = finishOptions.find((option) => option.key === event.target.value); if (finish) { setContextTarget({ x: 0, y: 0, label: finish.label, finish }); setShowSettings(false); } }} className="mt-2 w-full rounded border border-white/20 bg-slate-950 p-2"><option value="">Choose surface</option>{finishOptions.filter((option) => `${option.label} ${option.category}`.toLowerCase().includes(surfaceSearch.toLowerCase())).map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}</select></label></>}
             <button type="button" onClick={resetFinishes} className={`${toolbarButton} w-full whitespace-normal`}>Reset to default</button>
@@ -1228,6 +1238,10 @@ export default function ModelViewer() {
           <p className="text-[11px] leading-5 text-slate-400">{doorCount > 0 && `${doorCount} interactive doors. `}{saveNotice || 'Models stay on this device.'}</p>
         </div>}
       </aside>}
+      </div>
+      {plans !== 'unopened' && <div className={showPlans ? 'h-[55%] min-h-0 shrink-0 border-t border-white/10 lg:h-auto lg:w-1/2 lg:border-l lg:border-t-0' : 'hidden'}>
+        <PlanReferencePanel onClose={() => setPlans('hidden')} />
+      </div>}
     </div>
     {isMobile && modelUrl ? <footer aria-label="Walk controls" className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-slate-950 px-3 py-2">
       <MobileJoystick />

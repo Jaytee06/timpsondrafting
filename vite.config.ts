@@ -14,6 +14,9 @@ export default defineConfig({
     localCadPlugin(),
     viteStaticCopy({
       targets: [
+        { src: 'node_modules/pdfjs-dist/cmaps', dest: 'pdf-assets' },
+        { src: 'node_modules/pdfjs-dist/standard_fonts', dest: 'pdf-assets' },
+        { src: 'node_modules/pdfjs-dist/wasm', dest: 'pdf-assets' },
         { src: 'node_modules/cesium/Build/Cesium/Workers', dest: 'cesiumStatic' },
         { src: 'node_modules/cesium/Build/Cesium/ThirdParty', dest: 'cesiumStatic' },
         { src: 'node_modules/cesium/Build/Cesium/Assets', dest: 'cesiumStatic' },
